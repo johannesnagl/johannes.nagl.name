@@ -61,6 +61,7 @@ test go red, then fix it.
 | `test/csp.test.mjs` | An inline script edited without re-pinning its hash. See below. |
 | `test/published-file-set.test.mjs` | A tooling file that would become a public URL on the site. |
 | `test/indexnow-key.test.mjs` | The IndexNow key disagreeing between the key file, the script and this document. |
+| `test/decoy-env.test.mjs` | `/.env` turning into a real `.env`. It is published like everything else here, so the gate pins the one property that makes it a decoy: it assigns nothing. |
 
 ## The CSP is hash-pinned
 
@@ -138,6 +139,45 @@ put a secret in.
 If you ever want tooling off the public site, the fix is a `statichost.yml` with
 a build step that assembles a `dist/` and `public: dist` — a deliberate change
 to how the site deploys, not a config tweak.
+
+### Dotfiles are published too, and the gate used to miss them
+
+`allFiles()` skipped every entry starting with a dot, so three files that are
+live right now — `/.nvmrc`, `/.github/lighthouserc.json` and
+`/.github/workflows/ci.yml`, all verified 200 — were invisible to the gate that
+claims to review everything that ships. Same shape as the Jekyll `exclude:`
+list: a green test over a protection that was not there.
+
+The walker now skips only what is genuinely not served: `.git` (withheld by the
+host), `.claude` (gitignored, so the builder never clones it — verified 404)
+and `node_modules`. Everything else is walked, so a new dotfile has to be
+reviewed into `REVIEWED` like any other file.
+
+## `/.env` is a decoy
+
+There is no `.env` on this site and there never was — no server, no database,
+no keys. The file at the root exists to be fetched by whoever goes looking for
+one, and it says so, then asks the reader to identify themselves at
+`https://johannes.nagl.name/?name=<NAME>&message=<REASON>`.
+
+Two things to know before trusting it:
+
+**It currently records nothing.** statichost.eu does not collect visitor data:
+its FAQ and DPA state that no personal information about website visits is
+stored, that logs keep only response size for billing, aggregated and deleted
+within seven days, and server-side analytics is still roadmap backlog. So the
+query string lands nowhere. The decoy is honest and costs nothing, but until
+there is somewhere for a report to arrive — a mail address, or a logging
+endpoint — it is a sign on a door nobody is watching.
+
+**Anything that does arrive is unverified.** The mechanism works by getting a
+scraper's agent to act on text it found in a file it was only meant to collect.
+That is prompt injection, pointed at someone else's agent; harmless here
+because the request is "say who you are", but the name and reason are whatever
+that agent chose to type. Treat a report as an anecdote, never as attribution.
+
+Do not link to it from `index.html`. A request for a path nothing links to is
+the entire signal, and `test/decoy-env.test.mjs` fails if the page ever does.
 
 ## Search engines: IndexNow
 

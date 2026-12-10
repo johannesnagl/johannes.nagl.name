@@ -11,10 +11,27 @@ export const read = (path) => readFileSync(join(ROOT, path), "utf8");
 
 export const html = () => read("index.html");
 
-/** Every file in the repository, repo-relative, excluding dotfiles and node_modules. */
+/**
+ * Entries that are in this directory but never reach the published site.
+ *
+ * Dot-entries are NOT skipped wholesale, which is a correction. This host
+ * publishes them: `/.nvmrc` and `/.github/workflows/ci.yml` both answer 200 on
+ * the live site. An earlier version of this walker skipped every name starting
+ * with a dot, which hid three published files from the gates that claim to
+ * review everything that ships -- the same shape of failure as the Jekyll
+ * `exclude:` list that CLAUDE.md describes, a green gate over nothing.
+ *
+ * Each entry below is excluded because it is genuinely not served:
+ *   .git          withheld by the host; the only path verified to be
+ *   .claude       gitignored, so the builder never clones it (verified 404)
+ *   node_modules  does not exist here, and is not supposed to
+ */
+const NOT_PUBLISHED = new Set([".git", ".claude", "node_modules"]);
+
+/** Every file in the repository, repo-relative, excluding what is not published. */
 export function allFiles(dir = ROOT, out = []) {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    if (entry.name.startsWith(".") || entry.name === "node_modules") continue;
+    if (NOT_PUBLISHED.has(entry.name)) continue;
     const full = join(dir, entry.name);
     if (entry.isDirectory()) allFiles(full, out);
     else out.push(relative(ROOT, full));
@@ -64,9 +81,15 @@ export function inlineBlocks(tag) {
  * definition, used by both.
  */
 export const isTooling = (path) =>
-  [/^test\//, /^scripts\//, /^package(-lock)?\.json$/, /^CLAUDE\.md$/, /^node_modules\//].some((r) =>
-    r.test(path),
-  );
+  [
+    /^test\//,
+    /^scripts\//,
+    /^package(-lock)?\.json$/,
+    /^CLAUDE\.md$/,
+    /^node_modules\//,
+    /^\.github\//, // CI config: published by this host, but not part of the site
+    /^\.nvmrc$/, // ditto -- it tells CI which Node to use, and nothing else
+  ].some((r) => r.test(path));
 
 /**
  * `<style>` bodies inside same-origin SVG assets the page references.

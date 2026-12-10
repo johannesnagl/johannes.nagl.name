@@ -23,6 +23,9 @@ const SERVED_BY_CONVENTION = new Set([
   "favicon-16x16.png",
   "favicon-32x32.png",
   "apple-touch-icon.png",
+  // Reached only by someone probing for a secrets file, which is the point of
+  // it. Nothing links here, and nothing should.
+  ".env",
 ]);
 
 const INDEXNOW_KEY_FILE = /^[0-9a-f]{32}\.txt$/;

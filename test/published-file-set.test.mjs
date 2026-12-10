@@ -39,6 +39,13 @@ const REVIEWED = [
   /^statichost\.yml$/,
   /^test\/.+\.mjs$/,
   /^scripts\/.+\.(sh|mjs)$/,
+  /^\.nvmrc$/,
+  /^\.github\/(lighthouserc\.json|workflows\/.+\.ya?ml)$/,
+  // The decoy. There is no .env on this site and never was; this file exists to
+  // say so to whoever went looking. It is served at /.env like everything else
+  // in the root -- that is the entire mechanism. See test/decoy-env.test.mjs,
+  // which asserts it stays a decoy.
+  /^\.env$/,
 ];
 
 test("every file in the repository is a reviewed public file", () => {
@@ -66,7 +73,11 @@ const SECRET_SHAPES = [
 test("no published file carries anything secret-shaped", () => {
   const findings = [];
   for (const file of allFiles()) {
-    if (!/\.(html|txt|xml|json|webmanifest|mjs|js|sh|yml|md)$/.test(file)) continue;
+    // `.env` has no extension for the list below to match, and is precisely the
+    // file this scan exists for, so it is named explicitly. If the decoy is
+    // ever replaced by a real one, this gate is what notices.
+    const scannable = /\.(html|txt|xml|json|webmanifest|mjs|js|sh|ya?ml|md)$/.test(file) || file === ".env";
+    if (!scannable) continue;
     const body = read(file);
     for (const [pattern, what] of SECRET_SHAPES) {
       // This file necessarily contains the patterns it searches for.
