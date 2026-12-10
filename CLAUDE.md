@@ -61,7 +61,7 @@ test go red, then fix it.
 | `test/csp.test.mjs` | An inline script edited without re-pinning its hash. See below. |
 | `test/published-file-set.test.mjs` | A tooling file that would become a public URL on the site. |
 | `test/indexnow-key.test.mjs` | The IndexNow key disagreeing between the key file, the script and this document. |
-| `test/decoy-env.test.mjs` | `/.env` turning into a real `.env`. It is published like everything else here, so the gate pins the one property that makes it a decoy: it assigns nothing. |
+| `test/published-file-set.test.mjs` (honeypot) | `/.env` turning into a real `.env`. Whitelisting it is a standing permission to publish the filename secrets land in, so the permission is conditional: a honeypot assigns nothing. |
 
 ## The CSP is hash-pinned
 
@@ -177,7 +177,7 @@ because the request is "say who you are", but the name and reason are whatever
 that agent chose to type. Treat a report as an anecdote, never as attribution.
 
 Do not link to it from `index.html`. A request for a path nothing links to is
-the entire signal, and `test/decoy-env.test.mjs` fails if the page ever does.
+the entire signal.
 
 ## Search engines: IndexNow
 

@@ -41,12 +41,36 @@ const REVIEWED = [
   /^scripts\/.+\.(sh|mjs)$/,
   /^\.nvmrc$/,
   /^\.github\/(lighthouserc\.json|workflows\/.+\.ya?ml)$/,
-  // The decoy. There is no .env on this site and never was; this file exists to
-  // say so to whoever went looking. It is served at /.env like everything else
-  // in the root -- that is the entire mechanism. See test/decoy-env.test.mjs,
-  // which asserts it stays a decoy.
-  /^\.env$/,
+  /^\.env$/, // a honeypot, published on purpose -- see the test below
 ];
+
+// `.env` is in the list above ON PURPOSE: it is a honeypot. There is no .env on
+// this site and never was, nothing links to it, and so a request for /.env is
+// someone probing for a secrets file rather than crawling the site. The file
+// says exactly that to whoever fetched it.
+//
+// The catch is that the entry above is also a standing "yes, publish this" on
+// the one filename in software most likely to acquire real secrets. Any tool,
+// script or habit that writes a .env now has a sanctioned-looking target in the
+// root of a repository where every file is a public URL. The secret scan below
+// does not save you: it only matches QUOTED values, so a perfectly ordinary
+// `DATABASE_URL=postgres://admin:pw@host/prod` sails straight through it.
+//
+// So the whitelist is conditional, and this is the condition. A honeypot
+// assigns nothing. A real .env assigns something. That is the whole difference,
+// and it is the only thing worth asserting about this file.
+test("the published .env is a honeypot, and assigns nothing", () => {
+  const assignments = read(".env")
+    .split("\n")
+    .filter((line) => line.trim() !== "" && !line.trim().startsWith("#"));
+
+  assert.deepEqual(
+    assignments,
+    [],
+    "/.env is served at https://johannes.nagl.name/.env. These lines are not " +
+      `comments, so it has stopped being a honeypot:\n${assignments.join("\n")}`,
+  );
+});
 
 test("every file in the repository is a reviewed public file", () => {
   const unreviewed = allFiles().filter((f) => !REVIEWED.some((r) => r.test(f)));
